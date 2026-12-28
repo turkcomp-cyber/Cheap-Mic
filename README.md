@@ -1,19 +1,10 @@
 # Cheap Mic
 
-## [↓ Download Cheap Mic 2.2.0 for Windows (.exe)](https://github.com/turkcomp-cyber/Cheap-Mic/releases/download/v2.2.0/Cheap-Mic-Setup-EN.exe)
-
-Windows 10 / 11 x64 · .NET Framework 4.8 · [Release notes](https://github.com/turkcomp-cyber/Cheap-Mic/releases/tag/v2.2.0) · [SHA-256](https://github.com/turkcomp-cyber/Cheap-Mic/releases/download/v2.2.0/Cheap-Mic-Setup-EN.exe.sha256)
+> [!WARNING]
+> **Do not download or run Cheap-Mic-Setup-EN.exe 2.2.0 while the security alerts are under review.**
+> Two scanners flagged the unsigned installer in [Hybrid Analysis](https://hybrid-analysis.com/sample/20a4ef52f20042c2fc257275450221f7efbfd517476b02c820126ba6a50b8f78). The cause is unresolved. Keep Windows security features enabled. If you already ran the installer, update your antivirus definitions and run a full scan.
 
 A real-time cheap microphone effect for Discord, Zoom and other calling apps on Windows 10 and 11 x64. Ordinary speech sounds a little boxy and raspy. Loud syllables break up with crackle and rumble.
-
-## Install
-
-1. Run **Cheap-Mic-Setup-EN.exe** as a standard user. Cheap Mic requires .NET Framework 4.8. This installer is unsigned.
-2. Open Cheap Mic. If you already have an active VB-CABLE or VAC Line 1, skip this step. Otherwise, choose **Install virtual microphone** to open the bundled VAC Lite 4.71 wizard. Only the driver requires administrator approval. Review the license. Windows may need internet access to check signatures and may change your default devices.
-3. Select your physical microphone and a preset, then click **Start microphone**.
-4. In Discord, open Voice and Video. Choose the input listed in Cheap Mic. Typically this is **Line 1 (Virtual Audio Cable)** for VAC Lite or **CABLE Output** for VB-CABLE. Keep your headphones as the output.
-
-If Windows changes your default devices, reselect your headphones and physical microphone in Windows sound settings. If the virtual input is missing, refresh devices, restart Discord and restart Windows if needed. You can reopen driver setup from Cheap Mic if you skipped it.
 
 ## Controls
 
