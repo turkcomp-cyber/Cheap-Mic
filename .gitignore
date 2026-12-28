@@ -1,0 +1,12 @@
+.cache/
+dist/
+*.user
+*.wav
+*.mp3
+*.mp4
+*.raw
+*.pdb
+*.zip
+*.exe
+*.dll
+settings.txt
