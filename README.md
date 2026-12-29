@@ -1,6 +1,16 @@
 # Cheap Mic 2.3.0 for Windows
 
-[Download from GitHub Releases](../../releases/latest)
+> [!WARNING]
+> **Windows protected your PC?** Cheap Mic 2.3.0 is unsigned. [Microsoft Defender SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) may warn when the file or publisher lacks an established reputation. This warning alone does not confirm malware.
+>
+> Microsoft Defender Antivirus found no threats in the EXE listed below during a local scan. A clean scan cannot guarantee safety. If Windows blocks the file or your antivirus reports a threat, do not run it or disable protection.
+
+**Cheap-Mic-2.3.exe** · SHA-256  
+`F0B77D15506A028A0AAFE2F881C0C6DDF1430FA8F094E46460AA83B0614E8D55`
+
+A match confirms that your copy is identical to the file scanned. If the hash differs, do not run it.
+
+[Download from GitHub Releases](https://github.com/turkcomp-cyber/Cheap-Mic/releases/tag/v2.3.0)
 
 **Windows x64 · .NET Framework 4.8**  
 
