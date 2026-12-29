@@ -1,28 +1,18 @@
-name: Test only, verify audio libraries and disable release publishing
+name: Pause downloads pending investigation of antivirus reports
 on:
   push:
     branches: [main]
-  workflow_dispatch:
+    paths: [.github/workflows/release.yml]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  checks:
-    runs-on: windows-2022
-    timeout-minutes: 10
+  pause:
+    if: github.repository == 'turkcomp-cyber/Cheap-Mic'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with:
-          persist-credentials: false
-      - shell: cmd
-        run: check.cmd
-      - name: Verify extracted NAudio libraries
-        shell: pwsh
+      - env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $pins = @{
-            'NAudio.Core' = 'FCF493FC47A2F478A65303886B975FBDBF714CBB1F2D79F7FCE97E4BB16B01A8'
-            'NAudio.Wasapi' = '618EF0E49D64E7A66DFE64BBF6AE81705B9D9683D8A9F321E5C3024D666BDF82'
-          }
-          foreach ($name in $pins.Keys) {
-            $path = ".cache/$name/lib/netstandard2.0/$name.dll"
-            if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $pins[$name]) { throw $name }
-          }
+          gh release edit v2.4.0 --repo "$GITHUB_REPOSITORY" --draft
+          gh release view v2.4.0 --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft | grep -x true
