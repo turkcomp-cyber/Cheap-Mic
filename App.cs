@@ -14,7 +14,7 @@ using System.Windows.Threading;
 using System.Collections.Generic;
 [assembly: AssemblyTitle("Cheap Mic")]
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
-[assembly: AssemblyVersion("2.4.0.0")]
+[assembly: AssemblyVersion("2.5.0.0")]
 namespace Overdrive {
 class Boot {
     internal static Stream Asset(string name){return Assembly.GetExecutingAssembly().GetManifestResourceStream(name);}
@@ -124,7 +124,17 @@ class PanelUI {
         timer.Interval=TimeSpan.FromMilliseconds(33);timer.Tick+=delegate{Tick();};
 
         Win.Closed+=delegate{closed=true;if(download!=null)download.Cancel();};
+        Win.ContentRendered+=FirstRender;
+        Win.Activated+=delegate{
+            if(shown && !closed && !Live && !CableOk && !promptOpen && download==null)Scan();
+        };
         Scan();UpdatePatch();timer.Start();
+    }
+    bool shown,promptOpen;
+    void FirstRender(object sender,EventArgs args){
+        Win.ContentRendered-=FirstRender;
+        shown=true;
+        if(CableDownload.Allowed(devices,Live))OfferCable();
     }
     void StopForPrivacy(){
         var active=link;
@@ -206,7 +216,7 @@ class PanelUI {
         ((FrameworkElement)window.FindName("Gate")).Visibility=ready?Visibility.Collapsed:Visibility.Visible;
         ((TextBlock)window.FindName("GateInfo")).Text=partial?
             "A cable is already installed. Enable both its playback and recording devices in Windows, then click Check connection.":
-            "Download VAC Lite, extract the ZIP and install the driver separately. Then click Check connection. If you have VB-CABLE or VAC Line 1, enable both devices in Windows.";
+            "1. Confirm the download of VAC Lite from software.muzychenko.net.\n2. Extract the ZIP in Downloads and install the driver separately.\n3. Return to Cheap Mic. We will check the connection automatically.";
     }
     void Controls(){
         SetGate(Win,CableOk,devices!=null && devices.CablePresent);
@@ -222,7 +232,7 @@ class PanelUI {
         B("Start").Background=Live?mint:accent;
         T("State").Text=Live?"Live":"Stopped";
         ((Ellipse)Win.FindName("Lamp")).Fill=Live?mint:muted;
-        Win.Title="Cheap Mic 2.4  •  "+T("State").Text;
+        Win.Title="Cheap Mic 2.5  •  "+T("State").Text;
     }
     void SelectMic(){
         var target=B("Mic");
@@ -270,6 +280,11 @@ class PanelUI {
     CancellationTokenSource download;
     bool closed;
     void OfferCable(){
+        if(promptOpen)return;
+        promptOpen=true;
+        try{ConfirmCable();}finally{promptOpen=false;}
+    }
+    void ConfirmCable(){
         if(closed || Live || download!=null || devices==null || CableOk)return;
         if(!CableDownload.Allowed(devices,Live)){
             ExplainCable();
@@ -283,7 +298,7 @@ class PanelUI {
                 SavedCable(path);
                 return;
             }
-            string warning="No virtual cable found. Download Virtual Audio Cable Lite 4.71 (ZIP, 1.32 MB)?\n\n"+
+            string warning="Cheap Mic needs a virtual audio cable to work.\nDownload Virtual Audio Cable Lite 4.71 (ZIP, 1.32 MB)?\n\n"+
                 CableDownload.Url+"\n\n"+path+"\n\n"+
                 "This third-party audio driver is for private home use without income generation. The download starts if you agree. Installation is manual. The microphone will stay off.";
             if(MessageBox.Show(Win,warning,"Virtual cable download",MessageBoxButton.YesNo,
@@ -320,7 +335,7 @@ class PanelUI {
     }
     void SavedCable(string path){
         MessageBox.Show(Win,"The ZIP was verified with SHA-256 and saved.\n\n"+path+
-            "\n\nSetup has not started. After installing VAC Lite separately, refresh the devices in the app.",
+            "\n\nExtract the ZIP and install VAC Lite separately. Then return to Cheap Mic or click Check connection. Your microphone will stay off until you start it.",
             "Virtual cable",MessageBoxButton.OK,MessageBoxImage.Information);
     }
 

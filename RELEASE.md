@@ -1,6 +1,13 @@
-# Cheap Mic
+**Cheap Mic 2.5.0 · Windows x64 · .NET Framework 4.8**
 
 > [!WARNING]
-> Downloads are paused. Do not run previously downloaded EXEs or installers. Antivirus detections have been reported for the Russian 2.4.0 executable. Both editions are under review. The cause is unknown.
+> Earlier releases were withdrawn after unresolved antivirus detections. This version shares their audio and download code. It is unsigned. Do not run it if your security software flags it. Keep protection enabled.
 
-The source remains available for inspection. No replacement build has been approved.
+**Cheap-Mic.exe** runs without an app installer or administrator privileges.
+
+1. Open Cheap Mic. If both ends of VB-CABLE or VAC Line 1 are active, the mixer opens immediately.
+2. If no cable is detected, Cheap Mic asks before downloading [Virtual Audio Cable Lite 4.71](https://vac.muzychenko.net/en/download.htm). Choose **Yes** to save the ZIP to Downloads. You can cancel or exit. The app verifies the archive against a pinned SHA-256 and never starts a driver installer.
+3. Extract the ZIP and install the driver separately. Return to Cheap Mic to refresh devices automatically or select **Check connection**. VAC Lite is for private home use without income generation.
+4. Select your microphone and click **Start microphone**. In Discord or Zoom select the input shown by Cheap Mic. Keep the app open during the call. Ctrl + Alt + B toggles the effect.
+
+The .sha256 file is a checksum for verifying the download. It cannot establish software safety.

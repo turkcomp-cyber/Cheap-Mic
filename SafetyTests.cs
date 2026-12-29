@@ -96,6 +96,8 @@ class SafetyTests {
         catch(InvalidDataException){}
         try{CableDownload.Save(new MemoryStream(bad),"cancel.zip",new System.Threading.CancellationToken(true),null).GetAwaiter().GetResult();throw new Exception("Cancel ignored");}
         catch(OperationCanceledException){}
+        routes.Add(new Endpoint("Line 1 (Virtual Audio Cable)","recv","Virtual Audio Cable"),true);
+        Assert(routes.Ready && !CableDownload.Allowed(routes,false),"Duplicate cable prompt");
         Console.WriteLine("PASS missing cable, partial cable, invalid archive and cancellation");
         Console.WriteLine("PASS no driver launcher, package, or physical output fallback");
         var devices=new Routes();
