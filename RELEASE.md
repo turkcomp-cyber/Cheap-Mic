@@ -6,3 +6,6 @@ After installing the cable, refresh devices, select your microphone and start it
 
 **Security**  
 Do not run legacy 2.1 or 2.2 installers. The cause of the 2.2.0 warnings remains unresolved. The new EXE is unsigned. If Windows blocks it, do not bypass the warning. Compare the output of PowerShell `Get-FileHash .\Cheap-Mic-2.3.exe` with the .sha256 file.
+
+
+Includes the NAudio license.
