@@ -1,28 +1,41 @@
-name: Test only, verify audio libraries and disable release publishing
+name: Cheap Mic 2.4.0 for Windows · Portable
 on:
   push:
     branches: [main]
-  workflow_dispatch:
+    paths: [RELEASE.md]
 permissions:
-  contents: read
+  contents: write
 jobs:
-  checks:
+  release:
+    if: github.repository == 'turkcomp-cyber/Cheap-Mic'
     runs-on: windows-2022
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - shell: cmd
-        run: check.cmd
-      - name: Verify extracted NAudio libraries
+      - name: Test and build
+        shell: cmd
+        run: build.cmd
+      - name: Replace old draft with portable release
         shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $pins = @{
-            'NAudio.Core' = 'FCF493FC47A2F478A65303886B975FBDBF714CBB1F2D79F7FCE97E4BB16B01A8'
-            'NAudio.Wasapi' = '618EF0E49D64E7A66DFE64BBF6AE81705B9D9683D8A9F321E5C3024D666BDF82'
+          $file = 'dist/Cheap-Mic.exe'
+          if ((Get-FileHash $file).Hash -ne (Get-Content "$file.sha256").Split(' ')[0]) { throw 'SHA-256' }
+          $old = gh api repos/turkcomp-cyber/Cheap-Mic/releases | ConvertFrom-Json
+          if ($LASTEXITCODE) { throw 'releases' }
+          foreach ($rel in $old) {
+            if ($rel.id -eq 501877801 -and $rel.tag_name -eq 'v2.3.0' -and $rel.draft) {
+              gh api --method DELETE repos/turkcomp-cyber/Cheap-Mic/releases/501877801
+              if ($LASTEXITCODE) { throw 'draft' }
+            }
           }
-          foreach ($name in $pins.Keys) {
-            $path = ".cache/$name/lib/netstandard2.0/$name.dll"
-            if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $pins[$name]) { throw $name }
+          $tags = gh api repos/turkcomp-cyber/Cheap-Mic/tags | ConvertFrom-Json
+          if ($LASTEXITCODE) { throw 'tags' }
+          if ($tags.name -contains 'v2.3.0') {
+            gh api --method DELETE repos/turkcomp-cyber/Cheap-Mic/git/refs/tags/v2.3.0
+            if ($LASTEXITCODE) { throw 'tag' }
           }
+          gh release create v2.4.0 $file "$file.sha256" NAudio-LICENSE.txt --title "Cheap Mic 2.4.0 for Windows · Portable" --target $env:GITHUB_SHA --notes-file RELEASE.md --latest

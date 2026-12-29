@@ -19,6 +19,7 @@ internal sealed class Filter {
         else if(gain==0){b0=.5*(1-c)*inv;b1=2*b0;b2=b0;}
         else{b0=(1+alpha*A)*inv;b1=a1;b2=(1-alpha*A)*inv;}
     }
+    public void Reset(){z1=z2=0;}
     public double Apply(double x){
         double y=x*b0+z1;
         z1=x*b1-y*a1+z2; z2=x*b2-y*a2;
@@ -43,7 +44,14 @@ internal sealed class Processor {
     static double Clamp(double v,double a,double b){return Math.Min(b,Math.Max(v,a));}
     static double Smooth(double v){v=Clamp(v,0,1);return v*v*(3-2*v);}
     double Noise(){seed^=seed<<13;seed^=seed>>17;seed^=seed<<5;return (int)seed/2147483648.0;}
-    public void ClearHistory(){Array.Clear(room,0,room.Length);}
+    public void ClearHistory(){
+        Array.Clear(room,0,room.Length);
+        box.Reset();edge.Reset();cone.Reset();body.Reset();ceiling.Reset();cut.Reset();
+        dc=level=gate=top=flutter=rumble=plosive=grain=hold=offset=air=post=bass=0;
+        burst=damage=peak=pressure=grainEnv=smoothed=0;
+        Output=Overload=0;
+        reference=.025;pos=countdown=0;seed=0x2373a9u;first=true;
+    }
     public void Run(float[] x,int n,Patch p) {
         if(first){wet=p.Wet;drive=p.Drive;dirt=p.Dirt;trim=p.Gain;vol=p.Volume;first=false;}
         double op=0;

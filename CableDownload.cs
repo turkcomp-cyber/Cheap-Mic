@@ -88,6 +88,8 @@ internal static class CableDownload {
                 token.ThrowIfCancellationRequested();
                 File.Move(temp,dest);
                 created=false;
+                // Only report success after checking the final path.
+                if(!Present(dest))throw new InvalidDataException();
             }finally{if(created)File.Delete(temp);}
         }
     }

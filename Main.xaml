@@ -1,4 +1,4 @@
-﻿<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+<Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Title="Cheap Mic  •  Microphone" Background="#121315" Foreground="#F3F3F4" FontFamily="Segoe UI" FontSize="14"
  Width="808" Height="743" ResizeMode="CanMinimize" WindowStartupLocation="CenterScreen" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
  <Window.Resources>
@@ -50,6 +50,7 @@
     <Button Name="Help" FontSize="13" Height="34">Setup guide</Button>
    </StackPanel>
   </Grid>
+  <StackPanel Name="Mixer">
   <Border Name="Hero" Margin="0,14,0,0" CornerRadius="17" Height="110" Background="#38231F" Padding="22,16">
    <Grid>
     <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center">
@@ -116,6 +117,19 @@
      <TextBlock Style="{StaticResource muted}" VerticalAlignment="Center">Discord / Zoom input</TextBlock>
      <TextBlock Name="CableName" Grid.Column="1" FontWeight="SemiBold" Foreground="#86DFC3" TextTrimming="CharacterEllipsis" Margin="12,0,0,0"/>
     </Grid>
+   </StackPanel>
+  </Border>
+  </StackPanel>
+  <Border Name="Gate" Style="{StaticResource card}" Height="525" Margin="0,14,0,0" Visibility="Collapsed">
+   <StackPanel Width="605" VerticalAlignment="Center">
+    <TextBlock FontSize="15" FontWeight="SemiBold" Foreground="#FFAC99">CONNECTION</TextBlock>
+    <TextBlock FontSize="30" FontWeight="Bold" Margin="0,8,0,20">A virtual cable is required</TextBlock>
+    <TextBlock FontSize="17" TextWrapping="Wrap" LineHeight="26">A cable routes your voice from Cheap Mic to Discord or Zoom. The microphone stays off until both ends of the cable are available.</TextBlock>
+    <TextBlock Name="GateInfo" FontSize="16" TextWrapping="Wrap" LineHeight="25" Margin="0,20,0,20" Foreground="#C5C5CB"/>
+    <StackPanel Orientation="Horizontal">
+     <Button Name="RetryCable">Check connection</Button>
+     <Button Name="ExitApp" Margin="12,0,0,0">Exit</Button>
+    </StackPanel>
    </StackPanel>
   </Border>
   <TextBlock Height="36" Name="Hint" Style="{StaticResource muted}" Padding="2,8,0,0" TextTrimming="CharacterEllipsis"/>

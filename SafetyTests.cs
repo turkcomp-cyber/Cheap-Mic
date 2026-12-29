@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Linq;
 using System.Reflection;
 using System.Windows;
@@ -42,6 +43,35 @@ class SafetyTests {
         Assert(scratch.All(b=>b==0),"Audio after stop");
         Console.WriteLine("PASS synthetic signal, invalid samples, peak limit and silence after stop");
     }
+    static void CheckStop(){
+        var p=new Patch(66,76,0,72,true);
+        var signal=Enumerable.Range(0,4800).Select(i=>(float)Math.Sin(i*.04)).ToArray();
+        var bytes=new byte[signal.Length*4];
+        Buffer.BlockCopy(signal,0,bytes,0,bytes.Length);
+        var block=new NAudio.Wave.WaveInEventArgs(bytes,bytes.Length);
+        using(var link=new AudioLink(p)){
+            link.Capture(null,block);
+            Assert(link.Peak>0,"Synthetic callback");
+            var field=typeof(AudioLink).GetField("part",BindingFlags.NonPublic|BindingFlags.Instance);
+            var work=(float[])field.GetValue(link);
+            Assert(work.All(x=>x==0),"Temporary voice buffer");
+            var callback=System.Threading.Tasks.Task.Run(delegate{
+                for(int i=0;i<8;i++)link.Capture(null,block);
+            });
+            link.Silence();
+            Assert(callback.Wait(5000),"Stop timeout");
+            link.Capture(null,block);
+            Assert(link.Peak==0 && link.Heat==0 && work.All(x=>x==0),"Late callback");
+        }
+        var processor=new Processor();
+        var first=(float[])signal.Clone();
+        processor.Run(first,first.Length,p);
+        processor.ClearHistory();
+        Assert(processor.Output==0 && processor.Overload==0,"Meter reset");
+        processor.Run(signal,signal.Length,p);
+        Assert(first.SequenceEqual(signal),"Filter history retained");
+        Console.WriteLine("PASS audio buffer cleanup, late callback and filter reset");
+    }
     static void CheckIsolation(){
         var routes=new Routes(true);
         routes.Add(new Endpoint("USB microphone","mic","USB"),true);
@@ -52,6 +82,8 @@ class SafetyTests {
         routes.Add(new Endpoint("Line 1 (Virtual Audio Cable)","only","Virtual Audio Cable"),false);
         Assert(!CableDownload.Allowed(routes,false),"Cable partly available");
         var root=Assembly.GetExecutingAssembly();
+        var search=root.GetCustomAttribute<DefaultDllImportSearchPathsAttribute>();
+        Assert(search!=null && search.Paths==DllImportSearchPath.System32,"Native library search path");
         Assert(root.GetType("Overdrive.Package")==null && root.GetType("Overdrive.DriverSetup")==null,"Driver installation code");
         Assert(!root.GetManifestResourceNames().Any(n=>n.EndsWith(".zip") || n.EndsWith(".sys") || n.EndsWith(".exe")),"Driver payload");
         foreach(var f in new[]{"App.cs","Audio.cs","Dsp.cs","Main.xaml"})
@@ -71,11 +103,20 @@ class SafetyTests {
     }
     [STAThread] static void Main(){
         try{
-            CheckIsolation();CheckRoutes();CheckAudio();
+            CheckIsolation();CheckRoutes();CheckAudio();CheckStop();
             foreach(string name in new[]{"Main.xaml"}){
                 using(var f=File.OpenRead(name)){
                     var win=(Window)System.Windows.Markup.XamlReader.Load(f);
                     Assert(win.FindName("Start") is Button && win.FindName("Mic") is Button,"XAML");
+                    var gate=(FrameworkElement)win.FindName("Gate");
+                    var mixer=(FrameworkElement)win.FindName("Mixer");
+                    foreach(bool partial in new[]{false,true}){
+                        PanelUI.SetGate(win,false,partial);
+                        Assert(gate.Visibility==Visibility.Visible && mixer.Visibility==Visibility.Collapsed,"Cable gate");
+                    }
+                    PanelUI.SetGate(win,true,true);
+                    Assert(gate.Visibility==Visibility.Collapsed && mixer.Visibility==Visibility.Visible,"Cable ready");
+                    Console.WriteLine("PASS required cable UI");
                     win.Close();
                 }
             }

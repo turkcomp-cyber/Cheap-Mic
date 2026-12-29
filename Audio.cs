@@ -151,25 +151,36 @@ internal sealed class AudioLink:IDisposable {
             cap.StartRecording();
         }
     }
-    void Capture(object sender,WaveInEventArgs e){
-        if(closing)return;
-        LastData=Environment.TickCount;
-        for(int pos=0;pos<e.BytesRecorded;pos+=part.Length*4){
-            int n=Math.Min((e.BytesRecorded-pos)/4,part.Length);
-            Buffer.BlockCopy(e.Buffer,pos,part,0,n*4);
-            Process(part,n);
+    // Synchronize with Stop, including a callback already in flight at session lock.
+    readonly object captureGate=new object();
+    internal void Capture(object sender,WaveInEventArgs e){
+        lock(captureGate){
+            if(closing)return;
+            LastData=Environment.TickCount;
+            try{
+                for(int pos=0;!closing && pos<e.BytesRecorded;pos+=part.Length*4){
+                    int n=Math.Min((e.BytesRecorded-pos)/4,part.Length);
+                    Buffer.BlockCopy(e.Buffer,pos,part,0,n*4);
+                    dsp.Run(part,n,Settings);
+                    Report(dsp);
+                    queue.Write(part,n);
+                }
+            }finally{Array.Clear(part,0,part.Length);}
         }
     }
-    internal void Process(float[] mono,int n){
-        dsp.Run(mono,n,Settings);Report(dsp);
-        queue.Write(mono,n);
+    internal void Silence(){
+        closing=true;
+        queue.Close();
+        lock(captureGate){
+            Array.Clear(part,0,part.Length);
+            dsp.ClearHistory();
+            Peak=Heat=0;
+        }
     }
-    internal void Silence(){closing=true;queue.Close();}
     public void Dispose(){
         Silence();
         if(cap!=null){cap.DataAvailable-=Capture;try{cap.Dispose();}catch{}cap=null;}
         if(output!=null){try{output.Dispose();}catch{}output=null;}
-        Array.Clear(part,0,part.Length);dsp.ClearHistory();
     }
 }
 }
