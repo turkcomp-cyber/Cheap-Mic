@@ -42,39 +42,36 @@ class SafetyTests {
         Assert(scratch.All(b=>b==0),"Audio after stop");
         Console.WriteLine("PASS synthetic signal, invalid samples, peak limit and silence after stop");
     }
-    static void CheckPackage(){
-        Assert(!File.Exists(Package.Archive),"Use a new test folder");
-        string source=Path.GetFullPath(@".cache\vac471lite.zip");
-        var data=File.ReadAllBytes(source);
-        data[100]^=1;
-        File.WriteAllBytes(Package.Archive,data);
-        try{
-            bool blocked=false;
-            using(var p=new Package()){
-                try{p.Prepare();}catch(InvalidDataException){blocked=true;}
-                Assert(blocked && p.Folder==null,"Bad archive accepted");
-            }
-            Console.WriteLine("PASS same-size corrupted package refused before unpacking");
-            File.Copy(source,Package.Archive,true);
-            string folder;
-            using(var p=new Package()){
-                p.Prepare();folder=p.Folder;
-                Assert(!WindowsTrust.Valid(Assembly.GetExecutingAssembly().Location),"Unsigned executable trusted");
-                foreach(string name in new[]{"setup64.exe","setup.ini",@"x64\vrtaucbl.sys","vrtaucbl.inf"}){
-                    bool denied=false;
-                    try{using(File.Open(Path.Combine(folder,name),FileMode.Open,FileAccess.Write)){}}
-                    catch(IOException){denied=true;}catch(UnauthorizedAccessException){denied=true;}
-                    Assert(denied,"Write allowed during setup");
-                }
-                Console.WriteLine("PASS all 49 files, Windows signatures, unsigned rejection, file locks");
-            }
-            Assert(!Directory.Exists(folder),"Staging folder left over");
-            Console.WriteLine("PASS driver file cleanup");
-        }finally{File.Delete(Package.Archive);}
+    static void CheckIsolation(){
+        var routes=new Routes(true);
+        routes.Add(new Endpoint("USB microphone","mic","USB"),true);
+        routes.Add(new Endpoint("Speakers","speakers","Realtek"),false);
+        Assert(!routes.Ready && routes.Send==null && routes.Receive==null,"Output fallback");
+        Assert(CableDownload.Allowed(routes,false),"No offer on missing cable");
+        Assert(!CableDownload.Allowed(routes,true) && !CableDownload.Allowed(null,false),"Invalid state");
+        routes.Add(new Endpoint("Line 1 (Virtual Audio Cable)","only","Virtual Audio Cable"),false);
+        Assert(!CableDownload.Allowed(routes,false),"Cable partly available");
+        var root=Assembly.GetExecutingAssembly();
+        Assert(root.GetType("Overdrive.Package")==null && root.GetType("Overdrive.DriverSetup")==null,"Driver installation code");
+        Assert(!root.GetManifestResourceNames().Any(n=>n.EndsWith(".zip") || n.EndsWith(".sys") || n.EndsWith(".exe")),"Driver payload");
+        foreach(var f in new[]{"App.cs","Audio.cs","Dsp.cs","Main.xaml"})
+            foreach(string token in new[]{"Process.Start","ProcessStartInfo","runas","setup64","DriverSetup","ZipArchive","Microsoft.Win32.Registry","WebClient","HttpClient","System.Net"})
+                Assert(File.ReadAllText(f).IndexOf(token,StringComparison.OrdinalIgnoreCase)<0,f+" contains "+token);
+        foreach(string token in new[]{"Process.Start","ProcessStartInfo","runas","setup64","ZipArchive","ExtractToDirectory"})
+            Assert(File.ReadAllText("CableDownload.cs").IndexOf(token,StringComparison.OrdinalIgnoreCase)<0,"Unexpected installer");
+        var bad=new byte[1385091];
+        try{CableDownload.Save(new MemoryStream(bad),"invalid.zip",System.Threading.CancellationToken.None,null).GetAwaiter().GetResult();throw new Exception("Invalid file accepted");}
+        catch(InvalidDataException){}
+        try{CableDownload.Save(new MemoryStream(bad),"cancel.zip",new System.Threading.CancellationToken(true),null).GetAwaiter().GetResult();throw new Exception("Cancel ignored");}
+        catch(OperationCanceledException){}
+        Console.WriteLine("PASS missing cable, partial cable, invalid archive and cancellation");
+        Console.WriteLine("PASS no driver launcher, package, or physical output fallback");
+        var devices=new Routes();
+        Console.WriteLine("Existing compatible endpoint pair: "+devices.Ready);
     }
     [STAThread] static void Main(){
         try{
-            CheckPackage();CheckRoutes();CheckAudio();
+            CheckIsolation();CheckRoutes();CheckAudio();
             foreach(string name in new[]{"Main.xaml"}){
                 using(var f=File.OpenRead(name)){
                     var win=(Window)System.Windows.Markup.XamlReader.Load(f);

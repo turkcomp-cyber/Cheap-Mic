@@ -25,7 +25,6 @@ class BuildTools {
                 File.Move(zip+".part",zip);
             }
             if(Digest(zip)!=args[2])throw new InvalidDataException("Checksum mismatch: "+zip);
-            if(args[0]=="vac471lite")return 0;
             string root=Path.GetFullPath(Path.Combine(".cache",args[0]))+Path.DirectorySeparatorChar;
             using(var archive=ZipFile.OpenRead(zip)){
                 foreach(var e in archive.Entries){

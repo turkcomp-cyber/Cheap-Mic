@@ -13,7 +13,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using System.Collections.Generic;
 [assembly: AssemblyTitle("Cheap Mic")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.3.0.0")]
 namespace Overdrive {
 class Boot {
     internal static Stream Asset(string name){return Assembly.GetExecutingAssembly().GetManifestResourceStream(name);}
@@ -34,10 +34,6 @@ class Boot {
         }
         AppDomain.CurrentDomain.AssemblyResolve+=Load;
 
-        if(args.Length==1 && args[0]=="--check-driver"){
-            try{Environment.ExitCode=DriverSetup.State();}catch{Environment.ExitCode=3;}
-            return;
-        }
         if(args.Length!=0){Environment.ExitCode=2;return;}
         bool created;
         using(var mutex=new Mutex(true,"Local\\PeregruzMic_48_10",out created)){
@@ -103,8 +99,8 @@ class PanelUI {
         B("Reset").Click+=delegate{S("Trim").Value=0;S("Vol").Value=72;Preset(66,76);};
         B("Switch").Click+=delegate{Toggle();};
         B("Refresh").Click+=delegate{Scan();};
-        B("Start").Click+=delegate{if(Live)Stop("Microphone stopped.");
-            else if(!CableOk){DriverSetup.Offer();Scan();}
+        B("Start").Click+=delegate{if(download!=null){download.Cancel();return;}if(Live)Stop("Microphone stopped.");
+            else if(!CableOk){Scan();OfferCable(false);}
             else Begin();};
         B("Mic").Click+=delegate{SelectMic();};
         B("Help").Click+=delegate{Help();};
@@ -123,6 +119,8 @@ class PanelUI {
         };
         Win.Closed+=delegate{timer.Stop();if(hotkey)UnregisterHotKey(handle,85);if(link!=null)link.Dispose();Save();};
         timer.Interval=TimeSpan.FromMilliseconds(33);timer.Tick+=delegate{Tick();};
+        Win.ContentRendered+=delegate{if(CableDownload.Allowed(devices,Live))OfferCable(true);};
+        Win.Closed+=delegate{closed=true;if(download!=null)download.Cancel();};
         Scan();UpdatePatch();timer.Start();
     }
     void StopForPrivacy(){
@@ -196,7 +194,8 @@ class PanelUI {
     }
     void ReadyHint(){
         if(mic==null)Hint("Select a working microphone and check microphone access in Windows.",true);
-        else if(!CableOk)Hint("Install the included virtual microphone or enable your existing virtual input.",true);
+        else if(CableDownload.Allowed(devices,Live))Hint("Download VAC Lite or enable a compatible cable.",true);
+        else if(!CableOk)Hint("Enable an existing VB-CABLE or VAC Line 1, then refresh the devices.",true);
         else Hint("Start the microphone, then choose the input shown above in your call settings.");
     }
     void Controls(){
@@ -206,11 +205,11 @@ class PanelUI {
         B("Mic").IsEnabled=!Live && devices!=null;
         B("Refresh").IsEnabled=!Live;
         B("Start").IsEnabled=Live || (!CableOk && devices!=null) || (mic!=null && CableOk);
-        B("Start").Content=Live?"Stop":CableOk?"Start microphone":"Install virtual microphone";
+        B("Start").Content=Live?"Stop":CableOk?"Start microphone":CableDownload.Allowed(devices,Live)?"Download virtual cable":"Check connection";
         B("Start").Background=Live?mint:accent;
         T("State").Text=Live?"Live":"Stopped";
         ((Ellipse)Win.FindName("Lamp")).Fill=Live?mint:muted;
-        Win.Title="Cheap Mic 2.2  •  "+T("State").Text;
+        Win.Title="Cheap Mic 2.3 (review)  •  "+T("State").Text;
     }
     void SelectMic(){
         var target=B("Mic");
@@ -228,7 +227,7 @@ class PanelUI {
     void Begin(){
         try{
             var active=new Routes();
-            if(mic==null || !active.Mics.Exists(m=>m.Id==mic.Id && m.Name==mic.Name)
+            if(!CableOk || mic==null || !active.Mics.Exists(m=>m.Id==mic.Id && m.Name==mic.Name)
               || !active.Ready || active.Send.Id!=devices.Send.Id || active.Receive.Id!=devices.Receive.Id){
                 Scan();Hint("Devices changed. Check your selection and start the microphone again.",true);return;
             }
@@ -255,14 +254,76 @@ class PanelUI {
         for(int i=0;i<bars.Length-1;i++)Bar(i,bars[i+1].Height,bars[i+1].Fill);
         Bar(bars.Length-1,3+48*Math.Min(1,Math.Pow(now,.55)),now<.002?palette[4]:!effect?palette[3]:heat>.65?palette[2]:palette[1]);
     }
+    CancellationTokenSource download;
+    bool closed;
+    void OfferCable(bool first){
+        if(closed || Live || download!=null || devices==null || CableOk)return;
+        if(!CableDownload.Allowed(devices,Live)){
+            if(!first)ExplainCable();
+            return;
+        }
+        try{
+            string path=System.IO.Path.GetFullPath(CableDownload.Destination());
+            if(File.Exists(path)){
+                if(!CableDownload.Present(path))throw new InvalidDataException();
+                Hint("VAC Lite is already in Downloads. Install the driver separately.");
+                if(!first)SavedCable(path);
+                return;
+            }
+            string warning="No virtual cable found. Download Virtual Audio Cable Lite 4.71 (ZIP, 1.32 MB)?\n\n"+
+                CableDownload.Url+"\n\n"+path+"\n\n"+
+                "This third-party audio driver is for private home use without income generation. The download starts if you agree. Installation is manual. The microphone will stay off.";
+            if(MessageBox.Show(Win,warning,"Virtual cable download",MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes){
+                Hint("Download canceled. You can download the cable later.");return;
+            }
+            Scan();
+            if(!closed && CableDownload.Allowed(devices,Live))DownloadCable(path);
+        }catch(InvalidDataException){Hint("The existing vac471lite.zip failed verification. Do not open it.",true);}
+        catch(Exception){Hint("Check access to your Windows Downloads folder.",true);}
+    }
+    async void DownloadCable(string path){
+        var current=download=new CancellationTokenSource();
+        B("Start").Content="Cancel download";
+        B("Refresh").IsEnabled=B("Mic").IsEnabled=B("Help").IsEnabled=false;
+        Hint("Downloading the VAC Lite virtual cable…");
+        var progress=new Progress<int>(delegate(int p){
+            if(!closed && download==current && !current.IsCancellationRequested)
+                Hint("Downloading the VAC Lite virtual cable… "+p+" %");
+        });
+        try{
+            await CableDownload.Fetch(path,current.Token,progress);
+            if(!closed){Hint("ZIP verified and saved to Downloads.");SavedCable(path);}
+        }catch(Exception e){
+            if(!closed){
+                if(current.IsCancellationRequested)Hint("Download canceled. You can download the cable later.");
+                else if(e is InvalidDataException)Hint("Verification failed. No file saved.",true);
+                else Hint("Download failed. Check your network and Downloads folder.",true);
+            }
+        }finally{
+            download=null;current.Dispose();
+            if(!closed){B("Help").IsEnabled=true;Controls();}
+        }
+    }
+    void SavedCable(string path){
+        MessageBox.Show(Win,"The ZIP was verified with SHA-256 and saved.\n\n"+path+
+            "\n\nSetup has not started. After installing VAC Lite separately, refresh the devices in the app.",
+            "Virtual cable",MessageBoxButton.OK,MessageBoxImage.Information);
+    }
+
+    const string CableInfo="This version never installs drivers. Enable both ends of an existing VB-CABLE or VAC Line 1 in Windows Sound settings, then refresh the device list. Without a compatible input, the microphone stays off.";
+    void ExplainCable(){
+        MessageBox.Show(Win,CableInfo,"Virtual microphone",MessageBoxButton.OK,MessageBoxImage.Information);
+    }
     void Help(){
-        string name=CableOk?devices.Receive.Name:"Line 1 (Virtual Audio Cable)";
+        if(!CableOk){ExplainCable();return;}
+        string name=devices.Receive.Name;
         MessageBox.Show(Win,
             "1. Select your microphone and a preset. Click Start microphone. You can minimize the window.\n\n"+
             "2. Open Voice and Video in Discord or the audio settings in your calling app. Select this input device\n\n"+name+"\n\n"+
             "3. Keep your headphones as the output. If the crackle disappears, try disabling noise suppression.\n\n"+
             "Ctrl + Alt + B toggles the effect. Click Stop to end transmission.\n\n"+
-            "If no virtual input is available, install the included driver. VAC Lite is for private home use without income generation only. An existing VB-CABLE installation also works.",
+            CableInfo,
             "Microphone setup",MessageBoxButton.OK,MessageBoxImage.Information);
     }
 }

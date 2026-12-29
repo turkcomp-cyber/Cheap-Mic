@@ -12,11 +12,11 @@ internal class Endpoint {
 internal class Routes {
     public List<Endpoint> Mics=new List<Endpoint>();
     public Endpoint Send, Receive;
-    public string DefaultMic,DefaultSound;
+    public string DefaultMic;
     static string Default(MMDeviceEnumerator e,DataFlow f){
         try{using(var d=e.GetDefaultAudioEndpoint(f,Role.Console))return d.ID;}catch{return "";}
     }
-    public bool VacPresent;
+    public bool CablePresent;
     public bool Ready{get{return Send!=null && Receive!=null;}}
     Endpoint vbIn,vbOut,vacIn,vacOut;
     // Never join endpoints from different drivers, or two different VAC lines.
@@ -26,11 +26,11 @@ internal class Routes {
         string adapter=System.Text.RegularExpressions.Regex.Replace(item.Adapter.Trim().ToLowerInvariant(),@"^\d+\s*-\s*","");
         bool vb=adapter=="vb-audio virtual cable";
         bool vac=adapter=="virtual audio cable";
+        if(vb || vac)CablePresent=true;
         if(vb){
             if(capture)vbOut=item;
             else if(!s.Contains("16ch") && !s.Contains("16 ch"))vbIn=item;
         }else if(vac){
-            VacPresent=true;
             if(System.Text.RegularExpressions.Regex.IsMatch(s,@"(?<!\d)1\s*\((?:\d+\s*-\s*)?virtual audio cable")){
                 if(capture)vacOut=item;else vacIn=item;
             }
@@ -41,7 +41,14 @@ internal class Routes {
     internal Routes(bool empty){}
     public Routes(){
         using(var e=new MMDeviceEnumerator()){
-            DefaultMic=Default(e,DataFlow.Capture);DefaultSound=Default(e,DataFlow.Render);
+            DefaultMic=Default(e,DataFlow.Capture);
+            foreach(var dev in e.EnumerateAudioEndPoints(DataFlow.All,DeviceState.Disabled|DeviceState.Unplugged)){
+                using(dev){
+                    string adapter=dev.DeviceFriendlyName??"";
+                    if(adapter.EndsWith("Virtual Audio Cable",StringComparison.OrdinalIgnoreCase) ||
+                       adapter.EndsWith("VB-Audio Virtual Cable",StringComparison.OrdinalIgnoreCase))CablePresent=true;
+                }
+            }
             foreach(var dev in e.EnumerateAudioEndPoints(DataFlow.All,DeviceState.Active)){
                 using(dev)Add(new Endpoint(dev),dev.DataFlow==DataFlow.Capture);
             }

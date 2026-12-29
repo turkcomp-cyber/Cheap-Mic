@@ -1,34 +1,41 @@
-name: Publish Cheap Mic
+name: Cheap Mic 2.3.0 for Windows
 on:
-  workflow_dispatch:
   push:
     branches: [main]
     paths: [RELEASE.md]
-
+  workflow_dispatch:
 permissions:
   contents: write
-
 jobs:
   release:
     if: github.ref == 'refs/heads/main' && github.repository == 'turkcomp-cyber/Cheap-Mic'
     runs-on: windows-2022
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-      - name: Build installer
-        run: .\build.cmd
+      - name: Retire legacy releases
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $releases = gh release list --json tagName | ConvertFrom-Json
+          if ($LASTEXITCODE) { throw 'gh release list' }
+          foreach ($tag in @('v2.2.0')) {
+            if ($releases.tagName -contains $tag) {
+              gh release delete $tag --cleanup-tag --yes
+              if ($LASTEXITCODE) { throw $tag }
+            }
+          }
+      - name: Test and build
         shell: cmd
-      - name: Test package integrity and audio safety
-        run: .\test.cmd
-        shell: cmd
+        run: build.cmd
       - name: Publish
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $file = 'dist/Cheap-Mic-Setup-EN.exe'
-          $expected = (Get-Content "$file.sha256").Split(' ')[0]
-          if ((Get-FileHash $file).Hash -ne $expected) { throw 'SHA-256' }
-          gh release create v2.2.0 $file "$file.sha256" --title "Cheap Mic 2.2.0 for Windows" --target $env:GITHUB_SHA --notes-file RELEASE.md --latest
+          $file = 'dist/Cheap-Mic-2.3.exe'
+          if ((Get-FileHash $file).Hash -ne (Get-Content "$file.sha256").Split(' ')[0]) { throw 'SHA-256' }
+          gh release create v2.3.0 $file "$file.sha256" NAudio-LICENSE.txt --title "Cheap Mic 2.3.0 for Windows" --target $env:GITHUB_SHA --notes-file RELEASE.md --latest

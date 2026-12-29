@@ -1,13 +1,8 @@
-**[Download Cheap Mic 2.2.0 for Windows (.exe)](https://github.com/turkcomp-cyber/Cheap-Mic/releases/download/v2.2.0/Cheap-Mic-Setup-EN.exe)**
+**Windows x64 · .NET Framework 4.8**  
 
-The mic starts off and stops on screen lock or sleep. The app checks driver files and signatures before starting installation.
+Download **Cheap-Mic-2.3.exe** and run it as a standard user. No installer is required. If no compatible cable is detected, the app offers to download VAC Lite 4.71 from its developer. The download requires confirmation and can be cancelled. The app verifies the ZIP against its SHA-256 checksum. Driver installation is manual. VAC Lite is for personal, non-commercial home use.
 
-Windows 10 or 11 x64 with .NET Framework 4.8. The app and setup are in English.
+After installing the cable, refresh devices, select your microphone and start it. In Discord or Zoom, choose the input shown in the app. Ctrl + Alt + B toggles the effect.
 
-Get a cheap microphone sound in Discord, Zoom and other calls. Pick Light crunch, Just bad or Wrecked. Press **Ctrl + Alt + B** to switch the effect on or off.
-
-1. Install as a standard user. If needed, click **Install virtual microphone** inside Cheap Mic. VAC Lite is included. Windows may need internet access to check signatures and may change default audio devices.
-2. Choose your microphone in Cheap Mic and click **Start microphone**.
-3. In your calling app, select the input shown in Cheap Mic. Keep your headphones as the output.
-
-VAC Lite is for private home use without income generation only. Its driver requires administrator approval. Existing VB-CABLE users can keep their setup. The app installer is unsigned. A SHA-256 checksum is included below.
+**Security**  
+Do not run legacy 2.1 or 2.2 installers. The cause of the 2.2.0 warnings remains unresolved. The new EXE is unsigned. If Windows blocks it, do not bypass the warning. Compare the output of PowerShell `Get-FileHash .\Cheap-Mic-2.3.exe` with the .sha256 file.
