@@ -1,7 +1,8 @@
 **Cheap Mic 2.5.0 · Windows x64 · .NET Framework 4.8**
 
-> [!WARNING]
-> Earlier releases were withdrawn after unresolved antivirus detections. This version shares their audio and download code. It is unsigned. Do not run it if your security software flags it. Keep protection enabled.
+> ⚠️ **Security Notice**
+>
+> Cheap Mic checks for virtual audio devices and can download Virtual Audio Cable Lite with your permission. Some antivirus products have flagged previous versions. The cause is still under investigation. Do not disable your antivirus or bypass security warnings.
 
 **Cheap-Mic.exe** runs without an app installer or administrator privileges.
 
